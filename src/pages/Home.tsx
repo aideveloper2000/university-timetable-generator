@@ -70,12 +70,6 @@ export function Home() {
               Year {data.study_year} · Semester {data.study_semester}
             </div>
           </div>
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">Registration window</div>
-            <div className="text-lg font-semibold text-slate-900 dark:text-slate-100 mt-1 capitalize">
-              {data.window.status}
-            </div>
-          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">

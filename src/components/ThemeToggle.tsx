@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Sun, Moon } from 'lucide-react';
 
 export function useTheme() {
-  const [mode, setMode] = useState<'light' | 'dark'>('light');
+  const [mode, setMode] = useState<'light' | 'dark'>('dark');
 
   useEffect(() => {
     const saved = localStorage.getItem('utg_theme') as 'light' | 'dark' | null;
