@@ -1,7 +1,8 @@
 import { useTimetable } from '@/context/TimetableContext';
 import { requiredBucketIds, subjectColor } from '@/lib/dataService';
-import { buildTimetable, dayLabel, slotMinutes } from '@/lib/timetableUtils';
+import { buildTimetable, dayLabel, hourWindows, slotMinutes } from '@/lib/timetableUtils';
 import { DAYS } from '@/types/timetable';
+import type { TimetableSession } from '@/types/timetable';
 import { useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useMemo } from 'react';
 import { Save, Image, Filter } from 'lucide-react';
@@ -114,17 +115,7 @@ export function Configure() {
 
   const { byDay } = useMemo(() => buildTimetable(allSelectedSessions, data.slot_definitions), [allSelectedSessions, data.slot_definitions]);
 
-  const rows = useMemo(() => {
-    const byCode = new Map<string, { day: string; start: string; end: string; type: string; slot_code: string }>();
-    Object.entries(data.slot_definitions).forEach(([code, s]) => {
-      if (!byCode.has(code) || slotMinutes(s.start) < slotMinutes(byCode.get(code)!.start)) {
-        byCode.set(code, { ...s, slot_code: code });
-      }
-    });
-    return [...byCode.values()].sort(
-      (a, b) => slotMinutes(a.start) - slotMinutes(b.start) || a.slot_code.localeCompare(b.slot_code)
-    );
-  }, [data.slot_definitions]);
+  const windows = useMemo(() => hourWindows(data.slot_definitions), [data.slot_definitions]);
 
   const stats = useMemo(() => {
     const sessions = allSelectedSessions;
@@ -253,9 +244,9 @@ export function Configure() {
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Timetable</h3>
               <span className="text-[10px] font-semibold text-slate-400 uppercase">Live</span>
             </div>
-            <div className="p-4 overflow-x-auto">
+            <div className="p-4 w-full">
               <div className="min-w-[700px]">
-                <LiveGrid byDay={byDay} rows={rows} />
+                <LiveGrid byDay={byDay} windows={windows} />
               </div>
             </div>
           </div>
@@ -362,13 +353,13 @@ function StatChip({ label, value }: StatChipProps) {
 }
 
 interface LiveGridProps {
-  byDay: Record<string, any[]>;
-  rows: Array<{ day: string; start: string; end: string; type: string; slot_code: string }>;
+  byDay: Record<string, TimetableSession[]>;
+  windows: Array<{ start: string; end: string; startMinutes: number; endMinutes: number; label: string }>;
 }
 
-function LiveGrid({ byDay, rows }: LiveGridProps) {
-  const cellSessions = (day: string, slotCode: string) =>
-    (byDay[day] ?? []).filter((s) => s.slot_code === slotCode);
+function LiveGrid({ byDay, windows }: LiveGridProps) {
+  const cellSessions = (day: string, startMinutes: number, endMinutes: number) =>
+    (byDay[day] ?? []).filter((s) => s.startMinutes < endMinutes && s.endMinutes > startMinutes);
 
   return (
     <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30">
@@ -378,21 +369,21 @@ function LiveGrid({ byDay, rows }: LiveGridProps) {
           {dayLabel(d)}
         </div>
       ))}
-      {rows.map((slot) => (
+      {windows.map((window) => (
         <>
-          <div key={`${slot.slot_code}-label`} className="px-2 py-2 text-[10px] font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30">
-            {slot.start} \u2013 {slot.end}
+          <div key={`${window.startMinutes}-label`} className="px-2 py-2.5 text-[10px] font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30">
+            {window.label}
           </div>
           {DAYS.map((day) => (
-            <div key={`${day}-${slot.slot_code}`} className="cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[44px]">
-              {cellSessions(day, slot.slot_code).map((s) => (
+            <div key={`${day}-${window.startMinutes}`} className="cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[44px]">
+              {cellSessions(day, window.startMinutes, window.endMinutes).map((s) => (
                 <div key={s.id} className="rounded p-1.5 border border-current/20 relative group" style={{ borderLeftColor: subjectColor(s.course_code), borderLeftWidth: '3px' }}>
                   <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color: subjectColor(s.course_code) }}>{s.course_code}</span>
                   <span className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.faculty_name}</span>
                   <span className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.room_name ?? 'TBA'}</span>
                 </div>
               ))}
-              {cellSessions(day, slot.slot_code).length === 0 && <div className="text-[9px] text-slate-300 dark:text-slate-700">—</div>}
+              {cellSessions(day, window.startMinutes, window.endMinutes).length === 0 && <div className="text-[9px] text-slate-300 dark:text-slate-700">—</div>}
             </div>
           ))}
         </>
