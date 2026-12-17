@@ -6,13 +6,12 @@
 
 @layer base {
   :root {
-    /* Light theme (secondary) */
-    --background: 247 248 252;
-    --foreground: 15 23 42;
-    --card: 255 255 255;
-    --card-foreground: 15 23 42;
-    --popover: 255 255 255;
-    --popover-foreground: 15 23 42;
+    --background: 7 11 20;
+    --foreground: 248 250 252;
+    --card: 17 27 45;
+    --card-foreground: 248 250 252;
+    --popover: 17 27 45;
+    --popover-foreground: 248 250 252;
     --primary: 59 130 246;
     --primary-foreground: 255 255 255;
     --primary-hover: 37 99 235;
@@ -30,7 +29,6 @@
     --radius: 0.75rem;
   }
 
-  /* Dark theme (primary default) */
   body {
     @apply bg-[#070B14] text-[#F8FAFC] antialiased;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -43,7 +41,6 @@
 
   * {
     box-sizing: border-box;
-    @apply border border-[#25344B];
   }
 }
 
@@ -51,6 +48,9 @@
   /* ===== Sidebar ===== */
   .sidebar {
     @apply fixed inset-y-0 left-0 z-50 w-64 bg-[#0B1220] border-r border-[#25344B] flex flex-col;
+  }
+  .sidebar.dark {
+    @apply bg-[#0B1220] border-r border-[#25344B];
   }
   .sidebar-overlay {
     @apply fixed inset-0 z-40 bg-black/50 backdrop-blur-sm;
@@ -61,15 +61,15 @@
     @apply rounded-2xl border border-[#25344B] bg-[#111B2D] shadow-sm transition-all duration-200 hover:shadow-md;
   }
   .section-card {
-    @apply rounded-2xl border border-[#25344B] bg-[#111B2D] shadow-sm overflow-hidden;
+    @apply rounded-xl border border-[#25344B] bg-[#111B2D] shadow-sm overflow-hidden;
   }
   .section-header {
-    @apply px-6 py-5 border-b border-[#25344B] bg-[#0D1728]/50;
+    @apply px-4 py-3 border-b border-[#25344B] bg-[#0D1728]/50;
   }
 
   /* Subject card */
   .subject-card {
-    @apply rounded-xl border border-[#25344B] bg-[#111B2D] p-4 transition-all duration-200 hover:shadow-sm hover:border-[#3B82F6]/50;
+    @apply rounded-xl border border-[#25344B] bg-[#111B2D] p-3 transition-all duration-200 hover:shadow-sm hover:border-[#3B82F6]/50;
   }
   .subject-card.selected {
     @apply border-[#3B82F6] bg-[#1E3A5F]/30 shadow-sm;

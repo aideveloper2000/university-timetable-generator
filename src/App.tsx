@@ -35,7 +35,7 @@ export default function App() {
       <ToastProvider>
         <BrowserRouter>
           <Sidebar />
-          <main className={`flex-1 ml-64 transition-all duration-300 py-4 px-4 w-full max-w-none`}>
+          <main className={`flex-1 ml-64 transition-all duration-300`}>
             <Routes>
               <Route path="/" element={<RequireData><Home /></RequireData>} />
               <Route path="/configure" element={<RequireData><Configure /></RequireData>} />

@@ -31,7 +31,7 @@ export function TimetableGrid({ sessions, slots, compact = false, hideTeachers =
   return (
     <div className={`rounded-xl border border-[#25344B] bg-[#111B2D] overflow-hidden ${compact ? 'compact' : ''}`}>
       {/* Header row: Time + days (equal width, no scrolling) */}
-      <div className="grid grid-cols-[1fr_repeat(7,minmax(0,1fr))] border-b border-[#25344B] bg-[#0D1728]/50">
+      <div className="grid grid-cols-[1fr,_repeat(7,_minmax(0,_1fr))] border-b border-[#25344B] bg-[#0D1728]/50">
         <div className={`px-2 py-3 ${labelSize} font-semibold text-[#718096] border-r border-[#25344B]`}>
           Time <span className="block text-[9px] text-[#9CA3AF]">Period</span>
         </div>
@@ -46,7 +46,7 @@ export function TimetableGrid({ sessions, slots, compact = false, hideTeachers =
       </div>
 
       {/* Body: 1-hour rows x days (fills width, no horizontal scroll) */}
-      <div className="grid grid-cols-[1fr_repeat(7,minmax(0,1fr))]">
+      <div className="grid grid-cols-[1fr,_repeat(7,_minmax(0,_1fr))]">
         {windows.map((window) => (
           <>
             <div
