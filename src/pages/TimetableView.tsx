@@ -87,7 +87,7 @@ export function TimetableView() {
                 Mon\u2013Fri \u00b7 {sessions.length} sessions
               </span>
             </div>
-            <div ref={timetableRef} className="p-4 lg:p-6 overflow-x-auto">
+            <div ref={timetableRef} className="p-4 lg:p-6 w-full">
               <TimetableGrid sessions={sessions} slots={data.slot_definitions} />
             </div>
           </div>

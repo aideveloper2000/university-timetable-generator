@@ -55,3 +55,41 @@ export function formatTimeRange(slot: SlotDef | null): string {
 export function dayLabel(code: string): string {
   return DAY_LABELS[code] ?? code;
 }
+
+/** Build 1-hour time windows from the slot definitions' time range. */
+export function hourWindows(slots: Record<string, SlotDef>): Array<{ start: string; end: string; startMinutes: number; endMinutes: number; label: string }> {
+  let minStart = Infinity;
+  let maxEnd = -Infinity;
+  Object.values(slots).forEach((s) => {
+    minStart = Math.min(minStart, slotMinutes(s.start));
+    maxEnd = Math.max(maxEnd, slotMinutes(s.end));
+  });
+  if (minStart === Infinity) return [];
+  const startHour = Math.floor(minStart / 60);
+  const endHour = Math.ceil(maxEnd / 60);
+  const windows: Array<{ start: string; end: string; startMinutes: number; endMinutes: number; label: string }> = [];
+  for (let h = startHour; h < endHour; h++) {
+    const startMinutes = h * 60;
+    const endMinutes = (h + 1) * 60;
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    windows.push({
+      start: `${pad(Math.floor(startMinutes / 60))}:${pad(startMinutes % 60)}`,
+      end: `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`,
+      startMinutes,
+      endMinutes,
+      label: `${pad(Math.floor(startMinutes / 60))}:${pad(startMinutes % 60)} \u2013 ${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`,
+    });
+  }
+  return windows;
+}
+
+/** Sessions overlapping a given hour window on a given day. A lab spanning multiple hours
+ *  appears in each overlapping hour cell. */
+export function sessionsInHour(
+  byDay: Record<string, TimetableSession[]>,
+  day: string,
+  hourStartMinutes: number,
+  hourEndMinutes: number
+): TimetableSession[] {
+  return (byDay[day] ?? []).filter((s) => s.startMinutes < hourEndMinutes && s.endMinutes > hourStartMinutes);
+}

@@ -1,6 +1,6 @@
-import type { Session, SlotDef } from '@/types/timetable';
+import type { Session, SlotDef, TimetableSession } from '@/types/timetable';
 import { DAYS } from '@/types/timetable';
-import { gridRows, sessionsInCell, dayLabel, formatTimeRange } from '@/lib/timetableUtils';
+import { buildTimetable, dayLabel, hourWindows, sessionsInHour } from '@/lib/timetableUtils';
 import { subjectColor } from '@/lib/dataService';
 import { Microscope } from 'lucide-react';
 
@@ -11,17 +11,21 @@ interface TimetableGridProps {
 }
 
 export function TimetableGrid({ sessions, slots, compact = false }: TimetableGridProps) {
-  const rows = gridRows(slots);
-  const byDay: Record<string, Session[]> = {};
-  DAYS.forEach((d) => (byDay[d] = []));
-  sessions.forEach((s) => {
-    if (byDay[s.day_of_week]) byDay[s.day_of_week].push(s);
-    else byDay[s.day_of_week] = [s];
+  const { byDay } = buildTimetable(sessions, slots);
+  const windows = hourWindows(slots);
+
+  const byHour: Record<string, Record<number, TimetableSession[]>> = {};
+  DAYS.forEach((d) => {
+    byHour[d] = {};
+    windows.forEach((w) => {
+      byHour[d][w.startMinutes] = sessionsInHour(byDay, d, w.startMinutes, w.endMinutes);
+    });
   });
 
   return (
     <div className={`rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden ${compact ? 'compact' : ''}`}>
-      <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
+      {/* Header row: Time + days (equal width, no scrolling) */}
+      <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
         <div className="px-2 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700">
           Time <span className="block text-[10px] text-slate-400">Period</span>
         </div>
@@ -35,24 +39,28 @@ export function TimetableGrid({ sessions, slots, compact = false }: TimetableGri
         ))}
       </div>
 
+      {/* Body: 1-hour rows x days (fills width, no horizontal scroll) */}
       <div className="grid grid-cols-7">
-        {rows.map((slot) => (
+        {windows.map((window) => (
           <>
-            <div key={`${slot.slot_code}-label`} className="px-2 py-2 text-xs font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30">
-              {formatTimeRange(slot)} <br />
-              <span className="text-[10px] uppercase tracking-wider text-slate-400">
-                {slot.type === 'lab' ? 'Lab' : 'Theory'}
+            <div
+              key={`${window.startMinutes}-label`}
+              className="px-2 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30"
+            >
+              {window.label} <br />
+              <span className="text-[9px] uppercase tracking-wider text-slate-400">
+                {window.startMinutes < 12 * 60 ? 'Morning' : 'Afternoon'}
               </span>
             </div>
             {DAYS.map((day: string) => (
               <div
-                key={`${day}-${slot.slot_code}`}
-                className="cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                key={`${day}-${window.startMinutes}`}
+                className="cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[46px]"
               >
-                {sessionsInCell(byDay, day, slot.slot_code).map((s) => (
+                {byHour[day][window.startMinutes].map((s) => (
                   <div
                     key={s.id}
-                    className="rounded-lg p-2 border border-current relative group"
+                    className="rounded-lg p-1.5 border border-current/20 relative group"
                     style={{
                       borderLeftColor: subjectColor(s.course_code),
                       borderLeftWidth: '3px',
@@ -60,22 +68,22 @@ export function TimetableGrid({ sessions, slots, compact = false }: TimetableGri
                   >
                     <div className="flex items-start justify-between gap-1 mb-0.5">
                       <span
-                        className="text-xs font-bold uppercase tracking-wider"
+                        className="text-[9px] font-bold uppercase tracking-wider block"
                         style={{ color: subjectColor(s.course_code) }}
                       >
                         {s.course_code}
                       </span>
-                      {s.slot_code.includes('_L') && <Microscope className="w-3 h-3" />}
+                      {s.slot_code.includes('_L') && <Microscope className="w-2.5 h-2.5" />}
                     </div>
-                    <div className="text-xs font-medium">{s.course_name}</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">{s.faculty_name}</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                      {s.room_name} ({s.room_code})
+                    <div className="text-[9px] font-medium">{s.course_name}</div>
+                    <div className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.faculty_name}</div>
+                    <div className="text-[8px] text-slate-500 dark:text-slate-400 block">
+                      {s.room_name ?? 'TBA'}
                     </div>
                   </div>
                 ))}
-                {sessionsInCell(byDay, day, slot.slot_code).length === 0 && (
-                  <div className="text-[10px] text-slate-300 dark:text-slate-700">—</div>
+                {byHour[day][window.startMinutes].length === 0 && (
+                  <div className="text-[9px] text-slate-300 dark:text-slate-700">—</div>
                 )}
               </div>
             ))}
