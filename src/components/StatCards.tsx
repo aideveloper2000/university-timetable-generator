@@ -64,8 +64,8 @@ export function StatCards({ stats }: { stats: TimetableStats }) {
         color="bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400"
       />
       <StatCard
-        label="Earliest \u00b7 Latest"
-        value={`${stats.earliest?.label ?? '—'} \u2022 ${stats.latest?.label ?? '—'}`}
+        label="Earliest · Latest"
+        value={`${stats.earliest?.label ?? '—'} • ${stats.latest?.label ?? '—'}`}
         sub="First and last class of the week"
         icon={Briefcase}
         color="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400"

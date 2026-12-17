@@ -23,7 +23,7 @@ export function BucketCard({ bucket }: BucketCardProps) {
               <Target className="w-3 h-3" /> {bucket.selection_policy}
             </span>
             <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              {bucket.min_selection}\u2013{bucket.max_selection} selection{bucket.max_selection !== 1 ? 's' : ''}
+              {bucket.min_selection}–{bucket.max_selection} selection{bucket.max_selection !== 1 ? 's' : ''}
             </span>
             {bucket.parallel_group_number != null && (
               <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">

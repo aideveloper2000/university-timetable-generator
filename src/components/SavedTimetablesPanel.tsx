@@ -43,8 +43,8 @@ export function SavedTimetablesPanel({
               )}
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              Year {s.studyYear} \u00b7 Semester {s.studySemester} \u00b7
-              {new Date(s.createdAt).toLocaleDateString()} \u00b7 {Object.keys(s.selections).length} selections
+              Year {s.studyYear} · Semester {s.studySemester} ·
+              {new Date(s.createdAt).toLocaleDateString()} · {Object.keys(s.selections).length} selections
             </div>
           </div>
           <div className="flex items-center gap-1">

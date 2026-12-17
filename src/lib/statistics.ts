@@ -28,7 +28,7 @@ export function computeStats(
   const sorted = [...enriched].sort((a, b) => a.startMinutes - b.startMinutes);
   const fmt = (s: (typeof enriched)[number]) => {
     const slot = slots[s.slot_code];
-    return slot ? `${s.slot_code} ${slot.start} \u2013 ${slot.end}` : s.slot_code;
+    return slot ? `${s.slot_code} ${slot.start} – ${slot.end}` : s.slot_code;
   };
 
   const dailySummary: Record<string, { sessions: number; hours: number; label: string }> = {};

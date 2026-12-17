@@ -49,7 +49,7 @@ export function sessionsInCell(byDay: Record<string, Session[]>, day: string, sl
 
 export function formatTimeRange(slot: SlotDef | null): string {
   if (!slot) return '--:--';
-  return `${slot.start} \u2013 ${slot.end}`;
+  return `${slot.start} – ${slot.end}`;
 }
 
 export function dayLabel(code: string): string {
@@ -77,7 +77,7 @@ export function hourWindows(slots: Record<string, SlotDef>): Array<{ start: stri
       end: `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`,
       startMinutes,
       endMinutes,
-      label: `${pad(Math.floor(startMinutes / 60))}:${pad(startMinutes % 60)} \u2013 ${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`,
+      label: `${pad(Math.floor(startMinutes / 60))}:${pad(startMinutes % 60)} – ${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`,
     });
   }
   return windows;

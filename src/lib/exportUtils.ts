@@ -27,7 +27,7 @@ export function buildGridBody(
 
   const head = [['Time / Period', ...DAYS.map((d) => DAY_LABELS[d])]];
   const body = rows.map((slot) => {
-    const time = `${slot.start} \u2013 ${slot.end} (${slot.type === 'lab' ? 'Lab' : 'Theory'})`;
+    const time = `${slot.start} – ${slot.end} (${slot.type === 'lab' ? 'Lab' : 'Theory'})`;
     const cells: (string | string[])[] = [time];
     DAYS.forEach((day) => {
       const cell = byDaySlot.get(`${day}_${slot.slot_code}`) ?? [];
@@ -71,7 +71,7 @@ export function exportPDF(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
   doc.text(
-    `${info.department} \u2022 Year ${info.year} Semester ${info.semester}`,
+    `${info.department} • Year ${info.year} Semester ${info.semester}`,
     14,
     24
   );
@@ -148,11 +148,11 @@ export async function exportExcel(
     .sort((a, b) => slotMinutes(a.start) - slotMinutes(b.start) || a.slot_code.localeCompare(b.slot_code));
 
   rows.forEach((slot) => {
-    const row: Record<string, string> = { time: `${slot.start} \u2013 ${slot.end} (${slot.type === 'lab' ? 'Lab' : 'Theory'})` };
+    const row: Record<string, string> = { time: `${slot.start} – ${slot.end} (${slot.type === 'lab' ? 'Lab' : 'Theory'})` };
     days.forEach((day) => {
       const cell = byDaySlot.get(`${day}_${slot.slot_code}`) ?? [];
       row[day] = cell
-        .map((s) => `${s.course_code} \u2014 ${s.course_name}\n${s.faculty_name}\n${s.room_name} (${s.room_code})`)
+        .map((s) => `${s.course_code} — ${s.course_name}\n${s.faculty_name}\n${s.room_name} (${s.room_code})`)
         .join('\n\n---\n\n');
     });
     sheet.addRow(row);
@@ -207,7 +207,7 @@ export function exportICS(
   lines.push('CALSCALE:GREGORIAN');
   lines.push('METHOD:PUBLISH');
   lines.push(
-    `X-WR-CALNAME:Timetable \u2014 ${info.department} Year ${info.year} Sem ${info.semester}`
+    `X-WR-CALNAME:Timetable — ${info.department} Year ${info.year} Sem ${info.semester}`
   );
 
   sessions.forEach((s) => {
@@ -232,12 +232,12 @@ export function exportICS(
     lines.push(`DTSTART:${fmt(eventDate)}`);
     lines.push(`DTEND:${fmt(endDate)}`);
     lines.push('RRULE:FREQ=WEEKLY;COUNT=10');
-    lines.push(`SUMMARY:${s.course_code} \u2014 ${s.course_name}`);
+    lines.push(`SUMMARY:${s.course_code} — ${s.course_name}`);
     lines.push(
       `LOCATION:${s.room_name ?? 'TBA'}${s.room_code ? ` (${s.room_code})` : ''}`
     );
     lines.push(
-      `DESCRIPTION:Faculty: ${s.faculty_name}\\nCourse: ${s.course_code} \u2014 ${s.course_name}\\nSession: ${s.session_id}\\nDay: ${DAY_LABELS[s.day_of_week] ?? s.day_of_week} ${slot ? slot.start + ' \u2013 ' + slot.end : ''}`
+      `DESCRIPTION:Faculty: ${s.faculty_name}\\nCourse: ${s.course_code} — ${s.course_name}\\nSession: ${s.session_id}\\nDay: ${DAY_LABELS[s.day_of_week] ?? s.day_of_week} ${slot ? slot.start + ' – ' + slot.end : ''}`
     );
     lines.push('END:VEVENT');
   });

@@ -4,8 +4,8 @@ import { buildTimetable, dayLabel, hourWindows, slotMinutes } from '@/lib/timeta
 import { DAYS } from '@/types/timetable';
 import type { TimetableSession } from '@/types/timetable';
 import { useNavigate } from 'react-router-dom';
-import { useCallback, useEffect, useMemo } from 'react';
-import { Save, Image, Filter } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Save, Image, Filter, EyeOff, Maximize, AlertTriangle, ToggleRight, Microscope } from 'lucide-react';
 
 interface FacultyOption {
   id: string;
@@ -117,6 +117,20 @@ export function Configure() {
 
   const windows = useMemo(() => hourWindows(data.slot_definitions), [data.slot_definitions]);
 
+  // Filter state
+  const [filters, setFilters] = useState({
+    hideTeachers: false,
+    hideRooms: false,
+    hideBatches: false,
+    compact: false,
+    showConflicts: false,
+    autoSave: false,
+  });
+
+  const toggleFilter = (key: keyof typeof filters) => {
+    setFilters((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const stats = useMemo(() => {
     const sessions = allSelectedSessions;
     const totalHours =
@@ -166,7 +180,7 @@ export function Configure() {
               <span className="text-xs font-semibold bg-academic-100 dark:bg-academic-900/30 text-academic-600 dark:text-academic-400 px-2 py-0.5 rounded">Subject Selections</span>
             </div>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Year {data.study_year} \u00b7 Semester {data.study_semester}
+              Year {data.study_year} · Semester {data.study_semester}
             </p>
           </div>
           <div className="text-right">
@@ -195,9 +209,24 @@ export function Configure() {
         <div className="flex flex-wrap items-center gap-2">
           <Filter className="w-4 h-4 text-slate-400" />
           <span className="text-xs text-slate-500 dark:text-slate-400">Filters:</span>
-          {['Hide Teachers', 'Hide Rooms', 'Hide Batches', 'Compact View', 'Show Only Conflicts', 'Auto Save'].map((label) => (
-            <button key={label} className="text-xs rounded-full border border-slate-200 dark:border-slate-700 px-2.5 py-1 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
-              {label}
+          {[
+            { label: 'Hide Teachers', key: 'hideTeachers' as const, icon: EyeOff },
+            { label: 'Hide Rooms', key: 'hideRooms' as const, icon: EyeOff },
+            { label: 'Hide Batches', key: 'hideBatches' as const, icon: EyeOff },
+            { label: 'Compact View', key: 'compact' as const, icon: Maximize },
+            { label: 'Show Conflicts', key: 'showConflicts' as const, icon: AlertTriangle },
+            { label: 'Auto Save', key: 'autoSave' as const, icon: ToggleRight },
+          ].map(({ label, key, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => toggleFilter(key)}
+              className={`text-xs rounded-full border px-2.5 py-1 ${
+                filters[key]
+                  ? 'bg-academic-100 dark:bg-academic-900/30 border-academic-200 dark:border-academic-600 text-academic-700 dark:text-academic-300'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Icon className="w-3 h-3 mr-1" /> {label}
             </button>
           ))}
         </div>
@@ -245,9 +274,7 @@ export function Configure() {
               <span className="text-[10px] font-semibold text-slate-400 uppercase">Live</span>
             </div>
             <div className="p-4 w-full">
-              <div className="min-w-[700px]">
-                <LiveGrid byDay={byDay} windows={windows} />
-              </div>
+              <LiveGrid byDay={byDay} windows={windows} hideTeachers={filters.hideTeachers} hideRooms={filters.hideRooms} hideBatches={filters.hideBatches} compact={filters.compact} />
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
@@ -355,39 +382,61 @@ function StatChip({ label, value }: StatChipProps) {
 interface LiveGridProps {
   byDay: Record<string, TimetableSession[]>;
   windows: Array<{ start: string; end: string; startMinutes: number; endMinutes: number; label: string }>;
+  hideTeachers: boolean;
+  hideRooms: boolean;
+  hideBatches: boolean;
+  compact: boolean;
 }
 
-function LiveGrid({ byDay, windows }: LiveGridProps) {
+function LiveGrid({ byDay, windows, hideTeachers, hideRooms, hideBatches, compact }: LiveGridProps) {
   const cellSessions = (day: string, startMinutes: number, endMinutes: number) =>
     (byDay[day] ?? []).filter((s) => s.startMinutes < endMinutes && s.endMinutes > startMinutes);
 
+  const cellHeight = compact ? 'min-h-[40px]' : 'min-h-[64px]';
+  const labelSize = compact ? 'text-[9px]' : 'text-[11px]';
+  const courseSize = compact ? 'text-[10px]' : 'text-xs';
+
   return (
-    <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30">
-      <div className="px-2 py-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700">Time</div>
-      {DAYS.map((d) => (
-        <div key={d} className="px-2 py-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700 text-center">
-          {dayLabel(d)}
+    <div className={`rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden ${compact ? 'compact' : ''}`}>
+      <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+        <div className={`px-2 py-3 ${labelSize} font-semibold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700`}>
+          Time <span className="block text-[9px] text-slate-400">Period</span>
         </div>
-      ))}
-      {windows.map((window) => (
-        <>
-          <div key={`${window.startMinutes}-label`} className="px-2 py-2.5 text-[10px] font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30">
-            {window.label}
+        {DAYS.map((d) => (
+          <div key={d} className={`px-2 py-3 ${labelSize} font-semibold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700 text-center`}>
+            {dayLabel(d)} <span className="block text-[9px] text-slate-400">{d.slice(0, 2)}</span>
           </div>
-          {DAYS.map((day) => (
-            <div key={`${day}-${window.startMinutes}`} className="cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[44px]">
-              {cellSessions(day, window.startMinutes, window.endMinutes).map((s) => (
-                <div key={s.id} className="rounded p-1.5 border border-current/20 relative group" style={{ borderLeftColor: subjectColor(s.course_code), borderLeftWidth: '3px' }}>
-                  <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color: subjectColor(s.course_code) }}>{s.course_code}</span>
-                  <span className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.faculty_name}</span>
-                  <span className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.room_name ?? 'TBA'}</span>
-                </div>
-              ))}
-              {cellSessions(day, window.startMinutes, window.endMinutes).length === 0 && <div className="text-[9px] text-slate-300 dark:text-slate-700">—</div>}
+        ))}
+      </div>
+      <div className="grid grid-cols-7">
+        {windows.map((window) => (
+          <>
+            <div key={`${window.startMinutes}-label`} className={`px-2 py-2.5 ${labelSize} font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30`}>
+              {window.label} <br />
+              <span className="text-[9px] uppercase tracking-wider text-slate-400">
+                {window.startMinutes < 12 * 60 ? 'Morning' : 'Afternoon'}
+              </span>
             </div>
-          ))}
-        </>
-      ))}
+            {DAYS.map((day) => (
+              <div key={`${day}-${window.startMinutes}`} className={`cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${cellHeight}`}>
+                {cellSessions(day, window.startMinutes, window.endMinutes).map((s) => (
+                  <div key={s.id} className="rounded-lg p-1.5 border border-current/20 relative group" style={{ borderLeftColor: subjectColor(s.course_code), borderLeftWidth: '3px' }}>
+                    <div className="flex items-start justify-between gap-1 mb-0.5">
+                      <span className={`${courseSize} font-bold uppercase tracking-wider block`} style={{ color: subjectColor(s.course_code) }}>{s.course_code}</span>
+                      {s.slot_code.includes('_L') && <Microscope className={compact ? 'w-2 h-2' : 'w-2.5 h-2.5'} />}
+                    </div>
+                    <div className={`${courseSize} font-medium`}>{s.course_name}</div>
+                    {!hideTeachers && <div className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.faculty_name}</div>}
+                    {!hideRooms && <div className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.room_name ?? 'TBA'}</div>}
+                    {!hideBatches && s.group_number != null && <div className="text-[8px] text-slate-500 dark:text-slate-400 block">Group {s.group_number}{s.batch_name != null ? ` · Batch {s.batch_name}` : ''}</div>}
+                  </div>
+                ))}
+                {cellSessions(day, window.startMinutes, window.endMinutes).length === 0 && <div className="text-[9px] text-slate-300 dark:text-slate-700">—</div>}
+              </div>
+            ))}
+          </>
+        ))}
+      </div>
     </div>
   );
 }

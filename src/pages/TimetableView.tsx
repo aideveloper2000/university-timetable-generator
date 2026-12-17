@@ -84,11 +84,11 @@ export function TimetableView() {
             <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
               <h3 className="font-semibold text-slate-900 dark:text-slate-100">Weekly timetable</h3>
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                Mon\u2013Fri \u00b7 {sessions.length} sessions
+                Mon–Fri · {sessions.length} sessions
               </span>
             </div>
             <div ref={timetableRef} className="p-4 lg:p-6 w-full">
-              <TimetableGrid sessions={sessions} slots={data.slot_definitions} />
+              <TimetableGrid sessions={sessions} slots={data.slot_definitions} compact={false} />
             </div>
           </div>
         </div>
@@ -110,7 +110,7 @@ export function TimetableView() {
                   <div key={d} className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
                     <span className="text-sm font-medium">{s.label}</span>
                     <span className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
-                      {s.sessions} session{s.sessions !== 1 ? 's' : ''} \u00b7 {s.hours} hrs
+                      {s.sessions} session{s.sessions !== 1 ? 's' : ''} · {s.hours} hrs
                     </span>
                   </div>
                 );

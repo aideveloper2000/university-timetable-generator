@@ -44,7 +44,7 @@ export function Home() {
             </h1>
             <p className="text-slate-600 dark:text-slate-400">
               Build weekly timetables from your uploaded menu.json. All courses, faculty, rooms,
-              and sessions come directly from your data \u2014 no mock data.
+              and sessions come directly from your data — no mock data.
             </p>
           </div>
           <div className="flex items-end gap-2">
@@ -84,7 +84,7 @@ export function Home() {
             <div className="text-xs text-academic-600 dark:text-academic-400 uppercase tracking-wider">Offerings</div>
             <div className="text-2xl font-bold text-academic-900 dark:text-academic-100 mt-1">{totalOfferings}</div>
             <div className="text-xs text-academic-700 dark:text-academic-300 mt-1">
-              Course \u00b7 faculty sections
+              Course · faculty sections
             </div>
           </div>
           <div className="p-4 rounded-xl bg-academic-50 dark:bg-academic-900/20 border border-academic-100/30 dark:border-academic-900/30">
@@ -113,7 +113,7 @@ export function Home() {
               >
                 <div className="font-medium text-slate-900 dark:text-slate-100 truncate">{s.name}</div>
                 <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {Object.keys(s.selections).length} selections \u00b7 {new Date(s.updatedAt).toLocaleDateString()}
+                  {Object.keys(s.selections).length} selections · {new Date(s.updatedAt).toLocaleDateString()}
                 </div>
                 <button
                   onClick={() => {
@@ -134,7 +134,7 @@ export function Home() {
         <ol className="list-disc list-inside text-sm text-slate-600 dark:text-slate-400 space-y-2">
           <li>Data is loaded from <code className="font-mono text-slate-700 dark:text-slate-300">/menu.json</code> (your uploaded file).</li>
           <li>Choose one offering per bucket on the Configure page. Fully booked offerings cannot be selected.</li>
-          <li>Generate the timetable: actual sessions from menu.json are placed on a weekly grid (Mon\u2013Fri).</li>
+          <li>Generate the timetable: actual sessions from menu.json are placed on a weekly grid (Mon–Fri).</li>
           <li>Review conflicts, statistics, then save, print, or export as PDF, Excel, PNG, or ICS.</li>
         </ol>
       </div>

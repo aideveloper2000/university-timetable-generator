@@ -20,7 +20,7 @@ export function Navbar() {
           <div>
             <div className="font-bold text-lg tracking-tight">University Timetable<span className="text-academic-600 dark:text-academic-400">Generator</span></div>
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              {data ? `Year ${data.study_year} \u00b7 Semester ${data.study_semester} \u00b7 ${data.window.status}` : ''}
+              {data ? `Year ${data.study_year} · Semester ${data.study_semester} · ${data.window.status}` : ''}
             </div>
           </div>
         </div>
