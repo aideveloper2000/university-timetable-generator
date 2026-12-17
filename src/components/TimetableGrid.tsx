@@ -10,10 +10,9 @@ interface TimetableGridProps {
   compact?: boolean;
   hideTeachers?: boolean;
   hideRooms?: boolean;
-  hideBatches?: boolean;
 }
 
-export function TimetableGrid({ sessions, slots, compact = false, hideTeachers = false, hideRooms = false, hideBatches = false }: TimetableGridProps) {
+export function TimetableGrid({ sessions, slots, compact = false, hideTeachers = false, hideRooms = false }: TimetableGridProps) {
   const { byDay } = buildTimetable(sessions, slots);
   const windows = hourWindows(slots);
 
@@ -54,25 +53,13 @@ export function TimetableGrid({ sessions, slots, compact = false, hideTeachers =
               key={`${window.startMinutes}-label`}
               className={`px-2 py-2.5 ${labelSize} font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30`}
             >
-              {window.label} <br />
-              <span className="text-[9px] uppercase tracking-wider text-slate-400">
-                {window.startMinutes < 12 * 60 ? 'Morning' : 'Afternoon'}
-              </span>
+              {window.label}
             </div>
             {DAYS.map((day: string) => (
-              <div
-                key={`${day}-${window.startMinutes}`}
-                className={`cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${cellHeight}`}
-              >
+              <div key={`${day}-${window.startMinutes}`} className={`cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${cellHeight} relative`}>
                 {byHour[day][window.startMinutes].map((s) => (
-                  <div
-                    key={s.id}
-                    className="rounded-lg p-1.5 border border-current/20 relative group"
-                    style={{
-                      borderLeftColor: subjectColor(s.course_code),
-                      borderLeftWidth: '3px',
-                    }}
-                  >
+                  <div key={s.id} className="rounded-lg p-1.5 border border-current/20 relative group" style={{ borderLeftColor: subjectColor(s.course_code), borderLeftWidth: '3px' }}>
+                    {/* Default: only subject code + start-end time */}
                     <div className="flex items-start justify-between gap-1 mb-0.5">
                       <span
                         className={`${courseSize} font-bold uppercase tracking-wider block`}
@@ -82,20 +69,16 @@ export function TimetableGrid({ sessions, slots, compact = false, hideTeachers =
                       </span>
                       {s.slot_code.includes('_L') && <Microscope className={compact ? 'w-2 h-2' : 'w-2.5 h-2.5'} />}
                     </div>
-                    <div className={`${courseSize} font-medium`}>{s.course_name}</div>
-                    {!hideTeachers && (
-                      <div className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.faculty_name}</div>
-                    )}
-                    {!hideRooms && (
-                      <div className="text-[8px] text-slate-500 dark:text-slate-400 block">
-                        {s.room_name ?? 'TBA'}
-                      </div>
-                    )}
-                    {!hideBatches && s.group_number != null && (
-                      <div className="text-[8px] text-slate-500 dark:text-slate-400 block">
-                        Group {s.group_number}{s.batch_name != null ? ` · Batch {s.batch_name}` : ''}
-                      </div>
-                    )}
+                    <div className={`${courseSize} font-medium`}>{window.start} – {window.end}</div>
+                    {/* Hover tooltip */}
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity z-10 bg-black/90 text-white rounded p-2 pointer-events-none flex flex-col">
+                      <div className="text-[10px] font-bold text-slate-200">{s.course_code}</div>
+                      <div className="text-xs text-slate-300">{s.course_name}</div>
+                      {!hideTeachers && <div className="text-xs text-slate-300">{s.faculty_name}</div>}
+                      <div className="text-[9px] text-academic-300">{window.start} – {window.end}</div>
+                      <div className="text-[9px] text-slate-400">{dayLabel(s.day_of_week)}</div>
+                      {!hideRooms && <div className="text-[9px] text-slate-400">{s.room_name ?? 'TBA'}</div>}
+                    </div>
                   </div>
                 ))}
                 {byHour[day][window.startMinutes].length === 0 && (

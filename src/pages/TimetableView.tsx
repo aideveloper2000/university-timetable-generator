@@ -78,58 +78,54 @@ export function TimetableView() {
       <ConflictPanel conflicts={conflicts} warnings={warnings} />
       <StatCards stats={stats} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2">
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
-            <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
-              <h3 className="font-semibold text-slate-900 dark:text-slate-100">Weekly timetable</h3>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                Mon–Fri · {sessions.length} sessions
-              </span>
-            </div>
-            <div ref={timetableRef} className="p-4 lg:p-6 w-full">
-              <TimetableGrid sessions={sessions} slots={data.slot_definitions} compact={false} />
-            </div>
-          </div>
+      <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm w-full">
+        <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
+          <h3 className="font-semibold text-slate-900 dark:text-slate-100">Weekly timetable</h3>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Mon–Sat · {sessions.length} sessions
+          </span>
         </div>
+        <div ref={timetableRef} className="p-4 lg:p-6 w-full">
+          <TimetableGrid sessions={sessions} slots={data.slot_definitions} compact={false} hideTeachers={false} hideRooms={false} />
+        </div>
+      </div>
 
-        <div className="space-y-4">
-          <ExportActions
-            timetableRef={timetableRef}
-            sessions={sessions}
-            slots={data.slot_definitions}
-            stats={stats}
-            info={info}
-          />
-          <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-            <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-3">Daily summary</h3>
-            <div className="space-y-2">
-              {['MON', 'TUE', 'WED', 'THU', 'FRI'].map((d) => {
-                const s = stats.dailySummary[d];
-                return (
-                  <div key={d} className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
-                    <span className="text-sm font-medium">{s.label}</span>
-                    <span className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
-                      {s.sessions} session{s.sessions !== 1 ? 's' : ''} · {s.hours} hrs
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+      <div className="space-y-4">
+        <ExportActions
+          timetableRef={timetableRef}
+          sessions={sessions}
+          slots={data.slot_definitions}
+          stats={stats}
+          info={info}
+        />
+        <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+          <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-3">Daily summary</h3>
+          <div className="space-y-2">
+            {['MON', 'TUE', 'WED', 'THU', 'FRI'].map((d) => {
+              const s = stats.dailySummary[d];
+              return (
+                <div key={d} className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
+                  <span className="text-sm font-medium">{s.label}</span>
+                  <span className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
+                    {s.sessions} session{s.sessions !== 1 ? 's' : ''} · {s.hours} hrs
+                  </span>
+                </div>
+              );
+            })}
           </div>
-          <SavedTimetablesPanel
-            saved={saved}
-            onLoad={(id) => {
-              if (loadSaved(id)) {
-                navigate('/timetable');
-                add({ type: 'success', title: 'Timetable loaded', message: 'Selections restored' });
-              }
-            }}
-            onDelete={deleteSaved}
-            onRename={renameSaved}
-            loadingId={null}
-          />
         </div>
+        <SavedTimetablesPanel
+          saved={saved}
+          onLoad={(id) => {
+            if (loadSaved(id)) {
+              navigate('/timetable');
+              add({ type: 'success', title: 'Timetable loaded', message: 'Selections restored' });
+            }
+          }}
+          onDelete={deleteSaved}
+          onRename={renameSaved}
+          loadingId={null}
+        />
       </div>
     </div>
   );

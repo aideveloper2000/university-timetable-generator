@@ -5,24 +5,27 @@ import { DAYS } from '@/types/timetable';
 import type { TimetableSession } from '@/types/timetable';
 import { useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Save, Image, Filter, EyeOff, Maximize, AlertTriangle, ToggleRight, Microscope } from 'lucide-react';
+import { Save, Image, Filter, EyeOff, Maximize, AlertTriangle, ToggleRight, Microscope, Plus } from 'lucide-react';
 
-interface FacultyOption {
+interface GroupBatchOption {
   id: string;
-  name: string;
-  code: string;
   group: number | null;
   batch: number | null;
   seatsRemaining: number;
   maxSeats: number;
 }
 
-interface SubjectCard {
-  courseCode: string;
-  courseName: string;
+interface StaffOption {
+  id: string;
+  name: string;
+  groupBatches: GroupBatchOption[];
+}
+
+interface SubjectOption {
+  code: string;
+  name: string;
   type: 'theory' | 'lab';
-  faculty: FacultyOption[];
-  selectedFacultyId: string | null;
+  staff: StaffOption[];
 }
 
 export function Configure() {
@@ -47,9 +50,9 @@ export function Configure() {
     }
   }, [allFilled, navigate]);
 
-  // Build subject cards grouped by course, with faculty options
+  // Build cascading dropdown data: subject -> staff -> group/batch
   const subjects = useMemo(() => {
-    const byCourse = new Map<string, SubjectCard>();
+    const byCode = new Map<string, SubjectOption>();
     data.buckets.forEach((bucket) => {
       bucket.offerings.forEach((o) => {
         const sessions = data.sessions_by_offering_id[o.id] ?? [];
@@ -59,11 +62,9 @@ export function Configure() {
         const allSessions = [...sessions, ...crossRef];
         const isLab = allSessions.some((s) => s.slot_code.includes('_L'));
 
-        const existing = byCourse.get(o.course_code);
-        const faculty: FacultyOption = {
+        const existing = byCode.get(o.course_code);
+        const groupBatch: GroupBatchOption = {
           id: o.id,
-          name: o.faculty_name,
-          code: o.course_code,
           group: o.group_number,
           batch: o.batch_number,
           seatsRemaining: o.seats_remaining ?? 0,
@@ -71,30 +72,69 @@ export function Configure() {
         };
 
         if (!existing) {
-          byCourse.set(o.course_code, {
-            courseCode: o.course_code,
-            courseName: o.course_name,
+          byCode.set(o.course_code, {
+            code: o.course_code,
+            name: o.course_name,
             type: isLab ? 'lab' : 'theory',
-            faculty: [faculty],
-            selectedFacultyId: selections[bucket.id] === o.id ? o.id : null,
+            staff: [
+              {
+                id: o.faculty_id,
+                name: o.faculty_name,
+                groupBatches: [groupBatch],
+              },
+            ],
           });
         } else {
-          const already = existing.faculty.find((f) => f.id === o.id);
-          if (!already) existing.faculty.push(faculty);
-          if (selections[bucket.id] === o.id) {
-            existing.selectedFacultyId = o.id;
+          const staff = existing.staff.find((s) => s.id === o.faculty_id);
+          if (!staff) {
+            existing.staff.push({
+              id: o.faculty_id,
+              name: o.faculty_name,
+              groupBatches: [groupBatch],
+            });
+          } else {
+            const already = staff.groupBatches.find(
+              (gb) => gb.group === o.group_number && gb.batch === o.batch_number
+            );
+            if (!already) staff.groupBatches.push(groupBatch);
           }
           if (isLab) existing.type = 'lab';
         }
       });
     });
-    return [...byCourse.values()].sort((a, b) => a.courseCode.localeCompare(b.courseCode));
-  }, [data, selections]);
+    return [...byCode.values()].sort((a, b) => a.code.localeCompare(b.code));
+  }, [data]);
 
-  const theorySubjects = subjects.filter((s) => s.type === 'theory');
-  const labSubjects = subjects.filter((s) => s.type === 'lab');
+  // Cascading selection state
+  const [selectedSubjectCode, setSelectedSubjectCode] = useState<string | null>(null);
+  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
+  const [selectedGroupBatchId, setSelectedGroupBatchId] = useState<string | null>(null);
 
-  // Live timetable from current selections
+  const selectedSubject = useMemo(() => subjects.find((s) => s.code === selectedSubjectCode), [subjects, selectedSubjectCode]);
+  const selectedStaff = useMemo(
+    () => selectedSubject?.staff.find((s) => s.id === selectedStaffId),
+    [selectedSubject, selectedStaffId]
+  );
+
+  const handleAddSelection = useCallback(() => {
+    if (!selectedGroupBatchId) return;
+    const gb = selectedStaff?.groupBatches.find((g) => g.id === selectedGroupBatchId);
+    if (!gb) return;
+
+    // Find which bucket this offering belongs to
+    for (const bucket of data.buckets) {
+      const o = bucket.offerings.find((x) => x.id === selectedGroupBatchId);
+      if (o) {
+        setSelection(bucket.id, selectedGroupBatchId);
+        // Reset cascading dropdowns
+        setSelectedSubjectCode(null);
+        setSelectedStaffId(null);
+        setSelectedGroupBatchId(null);
+        return;
+      }
+    }
+  }, [selectedGroupBatchId, selectedStaff, data, setSelection]);
+
   const selectedOfferingIds = Object.values(selections);
   const allSelectedSessions = useMemo(() => {
     const sessions: any[] = [];
@@ -117,20 +157,6 @@ export function Configure() {
 
   const windows = useMemo(() => hourWindows(data.slot_definitions), [data.slot_definitions]);
 
-  // Filter state
-  const [filters, setFilters] = useState({
-    hideTeachers: false,
-    hideRooms: false,
-    hideBatches: false,
-    compact: false,
-    showConflicts: false,
-    autoSave: false,
-  });
-
-  const toggleFilter = (key: keyof typeof filters) => {
-    setFilters((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
   const stats = useMemo(() => {
     const sessions = allSelectedSessions;
     const totalHours =
@@ -147,27 +173,19 @@ export function Configure() {
     };
   }, [allSelectedSessions, data.slot_definitions]);
 
-  const selectFaculty = useCallback((courseCode: string, facultyId: string | null) => {
-    const subject = subjects.find((s) => s.courseCode === courseCode);
-    if (!subject) return;
-    const offering = subject.faculty.find((f) => f.id === facultyId);
-    if (!offering) {
-      // deselect: clear the bucket that selected this subject
-      for (const [bucketId, offeringId] of Object.entries(selections)) {
-        const b = data.buckets.find((x) => x.id === bucketId);
-        const o = b?.offerings.find((x) => x.id === offeringId);
-        if (o && o.course_code === courseCode) setSelection(bucketId, null);
-      }
-      return;
-    }
-    for (const bucket of data.buckets) {
-      const o = bucket.offerings.find((x) => x.id === facultyId);
-      if (o) {
-        setSelection(bucket.id, facultyId);
-        return;
-      }
-    }
-  }, [subjects, data, selections, setSelection]);
+  // Filter state
+  const [filters, setFilters] = useState({
+    hideTeachers: false,
+    hideRooms: false,
+    hideBatches: false,
+    compact: false,
+    showConflicts: false,
+    autoSave: false,
+  });
+
+  const toggleFilter = (key: keyof typeof filters) => {
+    setFilters((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   return (
     <div className="space-y-0">
@@ -234,36 +252,125 @@ export function Configure() {
 
       {/* Main two-column layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Subject selections */}
+        {/* Left: Subject selection with cascading dropdowns */}
         <div className="lg:col-span-7 space-y-5">
-          {theorySubjects.length > 0 && (
-            <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 px-4 py-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Theory Subjects ({theorySubjects.length})
-                </h3>
+          <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 px-4 py-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Select Subject &amp; Staff</h3>
+            </div>
+            <div className="p-4 space-y-4">
+              {/* Subject dropdown */}
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Subject</label>
+                <select
+                  value={selectedSubjectCode ?? ''}
+                  onChange={(e) => {
+                    setSelectedSubjectCode(e.target.value);
+                    setSelectedStaffId(null);
+                    setSelectedGroupBatchId(null);
+                  }}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-academic-500"
+                >
+                  <option value="">Select a subject</option>
+                  {subjects.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.code} — {s.name}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {theorySubjects.map((subj) => (
-                  <SubjectCard key={subj.courseCode} subject={subj} onSelect={selectFaculty} />
-                ))}
-              </div>
-            </section>
-          )}
-          {labSubjects.length > 0 && (
-            <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 px-4 py-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Lab Subjects ({labSubjects.length})
-                </h3>
-              </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {labSubjects.map((subj) => (
-                  <SubjectCard key={subj.courseCode} subject={subj} onSelect={selectFaculty} />
-                ))}
-              </div>
-            </section>
-          )}
+
+              {/* Staff dropdown */}
+              {selectedSubject && (
+                <div>
+                  <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Staff</label>
+                  <select
+                    value={selectedStaffId ?? ''}
+                    onChange={(e) => {
+                      setSelectedStaffId(e.target.value);
+                      setSelectedGroupBatchId(null);
+                    }}
+                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-academic-500"
+                  >
+                    <option value="">Select a staff member</option>
+                    {selectedSubject.staff.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Group/Batch dropdown */}
+              {selectedStaff && (
+                <div>
+                  <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Group / Batch</label>
+                  <select
+                    value={selectedGroupBatchId ?? ''}
+                    onChange={(e) => setSelectedGroupBatchId(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-academic-500"
+                  >
+                    <option value="">Select group / batch</option>
+                    {selectedStaff.groupBatches.map((gb) => (
+                      <option key={gb.id} value={gb.id}>
+                        {gb.group != null ? `Group ${gb.group}` : 'Group n/a'}{gb.batch != null ? ` · Batch ${gb.batch}` : ''} ({gb.seatsRemaining}/{gb.maxSeats} seats)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Add button */}
+              {selectedGroupBatchId && (
+                <button
+                  onClick={handleAddSelection}
+                  className="w-full btn-primary mt-2"
+                >
+                  <Plus className="w-4 h-4 mr-2" /> Add to Timetable
+                </button>
+              )}
+            </div>
+          </section>
+
+          {/* Current selections summary */}
+          <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 px-4 py-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Your Selections ({Object.keys(selections).length}/{required.length})</h3>
+            </div>
+            <div className="p-3 space-y-2">
+              {required.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400 text-center">No required buckets</p>
+              ) : (
+                data.buckets.map((b) => {
+                  const id = selections[b.id];
+                  const o = id ? b.offerings.find((x) => x.id === id) : null;
+                  return (
+                    <div key={b.id} className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">{b.name.split(' · ')[0]}</span>
+                        <span className="text-[9px] text-slate-500 dark:text-slate-400 block">{b.name.split(' · ').slice(1).join(' · ') || 'General'}</span>
+                      </div>
+                      {o ? (
+                        <div className="flex items-center gap-2">
+                          <span className="text-[9px] font-medium text-slate-900 dark:text-slate-100">{o.course_code}</span>
+                          <span className="text-[9px] text-slate-500 dark:text-slate-400">{o.faculty_name}</span>
+                          <button
+                            onClick={() => setSelection(b.id, null)}
+                            className="text-[9px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-1.5 py-0.5 rounded"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[9px] text-amber-600 dark:text-amber-400 font-medium">Not selected</span>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
         </div>
 
         {/* Right: Timetable preview + stats */}
@@ -273,8 +380,17 @@ export function Configure() {
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Timetable</h3>
               <span className="text-[10px] font-semibold text-slate-400 uppercase">Live</span>
             </div>
-            <div className="p-4 w-full">
-              <LiveGrid byDay={byDay} windows={windows} hideTeachers={filters.hideTeachers} hideRooms={filters.hideRooms} hideBatches={filters.hideBatches} compact={filters.compact} />
+            <div className="p-3 w-full overflow-x-auto">
+              <div className="min-w-[850px]">
+                <TimetableGridPreview
+                  byDay={byDay}
+                  windows={windows}
+                  hideTeachers={filters.hideTeachers}
+                  hideRooms={filters.hideRooms}
+                  hideBatches={filters.hideBatches}
+                  compact={filters.compact}
+                />
+              </div>
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
@@ -287,79 +403,6 @@ export function Configure() {
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-interface SubjectCardProps {
-  subject: SubjectCard;
-  onSelect: (courseCode: string, facultyId: string | null) => void;
-}
-
-function SubjectCard({ subject, onSelect }: SubjectCardProps) {
-  const selectedFaculty = subject.faculty.find((f) => f.id === subject.selectedFacultyId);
-  const isFull = selectedFaculty && selectedFaculty.seatsRemaining <= 0;
-
-  return (
-    <div className="p-4">
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <div>
-          <span
-            className="subject-badge"
-            style={{ color: subjectColor(subject.courseCode) }}
-          >
-            {subject.courseCode}
-          </span>
-          <span
-            className={`text-[10px] px-2 py-0.5 rounded border ${isFull ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400' : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}
-          >
-            {selectedFaculty ? selectedFaculty.name : '-- No Teacher Selected --'}
-          </span>
-        </div>
-        <div className="flex items-end gap-1">
-          {selectedFaculty ? (
-            <button
-              onClick={() => onSelect(subject.courseCode, null)}
-              className="text-[10px] text-red-600 dark:text-red-400 hover:underline font-medium"
-            >
-              Remove
-            </button>
-          ) : (
-            <button
-              onClick={() => {
-                const first = subject.faculty.find((f) => f.seatsRemaining > 0);
-                if (first) onSelect(subject.courseCode, first.id);
-              }}
-              className="btn-ghost text-xs px-3 py-1.5"
-            >
-              Select Teacher
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="text-xs font-medium text-slate-900 dark:text-slate-100">{subject.courseName}</div>
-      <div className="space-y-1 mt-2">
-        {subject.faculty.map((f) => (
-          <button
-            key={f.id}
-            onClick={() => onSelect(subject.courseCode, f.id)}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all border ${
-              subject.selectedFacultyId === f.id
-                ? 'bg-academic-50 dark:bg-academic-900/30 border-academic-200 dark:border-academic-600'
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-slate-900 dark:text-slate-100">{f.name}</span>
-              {f.group != null && <span className="text-[10px] text-slate-400">G{f.group}</span>}
-              {f.batch != null && <span className="text-[10px] text-slate-400">B{f.batch}</span>}
-            </div>
-            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-              {f.seatsRemaining}/{f.maxSeats}
-            </span>
-          </button>
-        ))}
       </div>
     </div>
   );
@@ -379,7 +422,7 @@ function StatChip({ label, value }: StatChipProps) {
   );
 }
 
-interface LiveGridProps {
+interface TimetableGridPreviewProps {
   byDay: Record<string, TimetableSession[]>;
   windows: Array<{ start: string; end: string; startMinutes: number; endMinutes: number; label: string }>;
   hideTeachers: boolean;
@@ -388,7 +431,7 @@ interface LiveGridProps {
   compact: boolean;
 }
 
-function LiveGrid({ byDay, windows, hideTeachers, hideRooms, hideBatches, compact }: LiveGridProps) {
+function TimetableGridPreview({ byDay, windows, hideTeachers, hideRooms, hideBatches, compact }: TimetableGridPreviewProps) {
   const cellSessions = (day: string, startMinutes: number, endMinutes: number) =>
     (byDay[day] ?? []).filter((s) => s.startMinutes < endMinutes && s.endMinutes > startMinutes);
 
@@ -412,13 +455,10 @@ function LiveGrid({ byDay, windows, hideTeachers, hideRooms, hideBatches, compac
         {windows.map((window) => (
           <>
             <div key={`${window.startMinutes}-label`} className={`px-2 py-2.5 ${labelSize} font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30`}>
-              {window.label} <br />
-              <span className="text-[9px] uppercase tracking-wider text-slate-400">
-                {window.startMinutes < 12 * 60 ? 'Morning' : 'Afternoon'}
-              </span>
+              {window.label}
             </div>
             {DAYS.map((day) => (
-              <div key={`${day}-${window.startMinutes}`} className={`cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${cellHeight}`}>
+              <div key={`${day}-${window.startMinutes}`} className={`cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${cellHeight} relative`}>
                 {cellSessions(day, window.startMinutes, window.endMinutes).map((s) => (
                   <div key={s.id} className="rounded-lg p-1.5 border border-current/20 relative group" style={{ borderLeftColor: subjectColor(s.course_code), borderLeftWidth: '3px' }}>
                     <div className="flex items-start justify-between gap-1 mb-0.5">
@@ -429,9 +469,20 @@ function LiveGrid({ byDay, windows, hideTeachers, hideRooms, hideBatches, compac
                     {!hideTeachers && <div className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.faculty_name}</div>}
                     {!hideRooms && <div className="text-[8px] text-slate-500 dark:text-slate-400 block">{s.room_name ?? 'TBA'}</div>}
                     {!hideBatches && s.group_number != null && <div className="text-[8px] text-slate-500 dark:text-slate-400 block">Group {s.group_number}{s.batch_name != null ? ` · Batch {s.batch_name}` : ''}</div>}
+                    {/* Hover tooltip */}
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity z-10 bg-black/90 text-white rounded p-2 pointer-events-none flex flex-col">
+                      <div className="text-[10px] font-bold text-slate-200">{s.course_code}</div>
+                      <div className="text-xs text-slate-300">{s.course_name}</div>
+                      <div className="text-xs text-slate-300">{s.faculty_name}</div>
+                      <div className="text-[9px] text-academic-300">{window.start} – {window.end}</div>
+                      <div className="text-[9px] text-slate-400">{dayLabel(s.day_of_week)}</div>
+                      {!hideRooms && <div className="text-[9px] text-slate-400">{s.room_name ?? 'TBA'}</div>}
+                    </div>
                   </div>
                 ))}
-                {cellSessions(day, window.startMinutes, window.endMinutes).length === 0 && <div className="text-[9px] text-slate-300 dark:text-slate-700">—</div>}
+                {cellSessions(day, window.startMinutes, window.endMinutes).length === 0 && (
+                  <div className="text-[9px] text-slate-300 dark:text-slate-700">—</div>
+                )}
               </div>
             ))}
           </>
