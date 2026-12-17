@@ -70,7 +70,7 @@ export function TimetableGrid({ sessions, slots, compact = false }: TimetableGri
                     <div className="text-xs font-medium">{s.course_name}</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400">{s.faculty_name}</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                      {s.room_name} ({s.room_code}) <span className="hidden sm:inline">· {dayLabel(s.day_of_week)}</span>
+                      {s.room_name} ({s.room_code})
                     </div>
                   </div>
                 ))}

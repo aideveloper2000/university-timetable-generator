@@ -2,6 +2,7 @@ import { useTimetable } from '@/context/TimetableContext';
 import { requiredBucketIds } from '@/lib/dataService';
 import { BucketCard } from '@/components/BucketCard';
 import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { Play } from 'lucide-react';
 
 export function Configure() {
@@ -17,11 +18,14 @@ export function Configure() {
   const handleGenerate = () => {
     const result = generate();
     if (!result) return;
-    if (result.warnings.length > 0) {
-      // still proceed; warnings shown on timetable view
-    }
     navigate('/timetable');
   };
+
+  useEffect(() => {
+    if (allFilled) {
+      navigate('/timetable');
+    }
+  }, [allFilled, navigate]);
 
   return (
     <div className="space-y-5">

@@ -50,9 +50,11 @@ export function OfferingCard({ offering, selected, onSelect }: OfferingCardProps
       </div>
 
       <div className="mt-1 flex items-center justify-between">
-        <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-          {offering.batch_number != null ? `Batch ${offering.batch_number}` : 'Batch n/a'}
-        </div>
+        {offering.batch_number != null && (
+          <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+            Batch {offering.batch_number}
+          </div>
+        )}
         <div className="text-xs font-mono">
           {offering.seats_remaining}/{offering.max_seats} seats
         </div>

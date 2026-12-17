@@ -63,26 +63,17 @@ export function Home() {
             <div className="text-lg font-semibold text-slate-900 dark:text-slate-100 mt-1">
               AI &amp; Data Science
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {data.department_id}
-            </div>
           </div>
           <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">Year \u00b7 Semester</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">Year · Semester</div>
             <div className="text-lg font-semibold text-slate-900 dark:text-slate-100 mt-1">
-              Year {data.study_year} \u00b7 Semester {data.study_semester}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Cohort {data.cohort_id.slice(0, 8)}…
+              Year {data.study_year} · Semester {data.study_semester}
             </div>
           </div>
           <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
             <div className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">Registration window</div>
             <div className="text-lg font-semibold text-slate-900 dark:text-slate-100 mt-1 capitalize">
               {data.window.status}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              UTC \u00b7 {data.window.selection_kind}
             </div>
           </div>
         </div>
