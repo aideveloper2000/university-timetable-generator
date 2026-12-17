@@ -8,6 +8,7 @@ import {
 } from '@/lib/dataService';
 import { detectConflicts, missingSessionWarnings } from '@/lib/conflictDetection';
 import { computeStats } from '@/lib/statistics';
+import { useToast } from '@/components/Toast';
 const STORAGE_KEY = 'utg_saved_timetables_v1';
 
 interface TimetableContextValue {
@@ -149,6 +150,10 @@ export function useTimetable() {
   const ctx = useContext(TimetableContext);
   if (!ctx) throw new Error('useTimetable must be used within TimetableProvider');
   return ctx;
+}
+
+export function useTimetableToast() {
+  return useToast();
 }
 
 export function isSelectable(offering: Offering) {

@@ -19,6 +19,13 @@ interface ToastState {
 
 const ToastContext = createContext<ToastState | null>(null);
 
+const TYPE_CONFIG: Record<ToastType, { icon: React.FC<any>; bg: string; text: string; border: string }> = {
+  success: { icon: CheckCircle, bg: '#16A36A', text: '#16A36A', border: '#16A36A' },
+  error: { icon: AlertCircle, bg: '#E05252', text: '#E05252', border: '#E05252' },
+  info: { icon: Info, bg: '#635BFF', text: '#635BFF', border: '#635BFF' },
+  warning: { icon: Info, bg: '#E9A23B', text: '#B45309', border: '#E9A23B' },
+};
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -33,43 +40,31 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toasts, add, remove }}>
       {children}
-      <div className="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className="pointer-events-auto flex w-full max-w-xs items-center gap-3 rounded-xl border px-4 py-3 shadow-lg fade-in"
-            style={{
-              borderColor:
-                t.type === 'success'
-                  ? '#10b981'
-                  : t.type === 'error'
-                    ? '#ef4444'
-                    : t.type === 'warning'
-                      ? '#f59e0b'
-                      : '#3b82f6',
-              backgroundColor:
-                t.type === 'error'
-                  ? '#fef2f2'
-                  : t.type === 'warning'
-                    ? '#fffbeb'
-                    : t.type === 'success'
-                      ? '#f0fdf4'
-                      : '#eff6ff',
-            }}
-          >
-            {t.type === 'success' ? <CheckCircle className="w-5 h-5 text-green-600" /> : null}
-            {t.type === 'error' ? <AlertCircle className="w-5 h-5 text-red-600" /> : null}
-            {(t.type === 'warning' || t.type === 'info') && <Info className="w-5 h-5" style={{ color: t.type === 'warning' ? '#f59e0b' : '#3b82f6' }} />}
-            <div className="flex-1">
-              <div className="text-sm font-semibold">{t.title}</div>
-              {t.message && <div className="text-xs text-slate-600 dark:text-slate-400">{t.message}</div>}
+      <div className="toast">
+        {toasts.map((t) => {
+          const Cfg = TYPE_CONFIG[t.type];
+          return (
+            <div
+              key={t.id}
+              className="toast-item animate-[fadeIn_0.3s_ease-out,slideIn_0.3s_ease-out]"
+            >
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${Cfg.bg}/10 flex-shrink-0`}>
+                <Cfg.icon className={`w-5 h-5 text-${Cfg.text}`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-semibold text-[#171A2B]">{t.title}</div>
+                {t.message && <div className="text-[12px] text-[#73798C] mt-0.5">{t.message}</div>}
+              </div>
+              <button
+                onClick={() => remove(t.id)}
+                className="rounded p-1.5 text-[#73798C] hover:bg-[#F0F1F8] hover:text-[#171A2B] focus:outline-none"
+              >
+                <span className="sr-only">Dismiss</span>
+                <span className="opacity-0 hover:opacity-100">✕</span>
+              </button>
             </div>
-            <button onClick={() => remove(t.id)} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-800">
-              <span className="sr-only">Dismiss</span>
-              <span className="opacity-0 hover:opacity-100">✕</span>
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );
