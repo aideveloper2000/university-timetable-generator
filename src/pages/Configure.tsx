@@ -50,7 +50,7 @@ export function Configure() {
     }
   }, [allFilled, navigate]);
 
-  // Build cascading dropdown data: subject -> staff -> group/batch
+  // Build subject data: subject -> staff -> group/batch
   const subjects = useMemo(() => {
     const byCode = new Map<string, SubjectOption>();
     data.buckets.forEach((bucket) => {
@@ -105,36 +105,6 @@ export function Configure() {
     return [...byCode.values()].sort((a, b) => a.code.localeCompare(b.code));
   }, [data]);
 
-  // Cascading selection state
-  const [selectedSubjectCode, setSelectedSubjectCode] = useState<string | null>(null);
-  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
-  const [selectedGroupBatchId, setSelectedGroupBatchId] = useState<string | null>(null);
-
-  const selectedSubject = useMemo(() => subjects.find((s) => s.code === selectedSubjectCode), [subjects, selectedSubjectCode]);
-  const selectedStaff = useMemo(
-    () => selectedSubject?.staff.find((s) => s.id === selectedStaffId),
-    [selectedSubject, selectedStaffId]
-  );
-
-  const handleAddSelection = useCallback(() => {
-    if (!selectedGroupBatchId) return;
-    const gb = selectedStaff?.groupBatches.find((g) => g.id === selectedGroupBatchId);
-    if (!gb) return;
-
-    // Find which bucket this offering belongs to
-    for (const bucket of data.buckets) {
-      const o = bucket.offerings.find((x) => x.id === selectedGroupBatchId);
-      if (o) {
-        setSelection(bucket.id, selectedGroupBatchId);
-        // Reset cascading dropdowns
-        setSelectedSubjectCode(null);
-        setSelectedStaffId(null);
-        setSelectedGroupBatchId(null);
-        return;
-      }
-    }
-  }, [selectedGroupBatchId, selectedStaff, data, setSelection]);
-
   const selectedOfferingIds = Object.values(selections);
   const allSelectedSessions = useMemo(() => {
     const sessions: any[] = [];
@@ -172,6 +142,21 @@ export function Configure() {
       totalHours,
     };
   }, [allSelectedSessions, data.slot_definitions]);
+
+  const handleSelectGroupBatch = useCallback((offeringId: string) => {
+    // Find which bucket this offering belongs to
+    for (const bucket of data.buckets) {
+      const o = bucket.offerings.find((x) => x.id === offeringId);
+      if (o) {
+        setSelection(bucket.id, offeringId);
+        return;
+      }
+    }
+  }, [data, setSelection]);
+
+  const handleRemoveSelection = useCallback((bucketId: string) => {
+    setSelection(bucketId, null);
+  }, [setSelection]);
 
   // Filter state
   const [filters, setFilters] = useState({
@@ -250,93 +235,70 @@ export function Configure() {
         </div>
       </div>
 
-      {/* Main two-column layout */}
+      {/* Full-width two-column layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Subject selection with cascading dropdowns */}
-        <div className="lg:col-span-7 space-y-5">
+        {/* Left: All subjects as separate cards */}
+        <div className="lg:col-span-5 space-y-4">
           <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 px-4 py-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Select Subject &amp; Staff</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                All Subjects ({subjects.length})
+              </h3>
             </div>
-            <div className="p-4 space-y-4">
-              {/* Subject dropdown */}
-              <div>
-                <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Subject</label>
-                <select
-                  value={selectedSubjectCode ?? ''}
-                  onChange={(e) => {
-                    setSelectedSubjectCode(e.target.value);
-                    setSelectedStaffId(null);
-                    setSelectedGroupBatchId(null);
-                  }}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-academic-500"
-                >
-                  <option value="">Select a subject</option>
-                  {subjects.map((s) => (
-                    <option key={s.code} value={s.code}>
-                      {s.code} — {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Staff dropdown */}
-              {selectedSubject && (
-                <div>
-                  <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Staff</label>
-                  <select
-                    value={selectedStaffId ?? ''}
-                    onChange={(e) => {
-                      setSelectedStaffId(e.target.value);
-                      setSelectedGroupBatchId(null);
-                    }}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-academic-500"
-                  >
-                    <option value="">Select a staff member</option>
-                    {selectedSubject.staff.map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Group/Batch dropdown */}
-              {selectedStaff && (
-                <div>
-                  <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Group / Batch</label>
-                  <select
-                    value={selectedGroupBatchId ?? ''}
-                    onChange={(e) => setSelectedGroupBatchId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-academic-500"
-                  >
-                    <option value="">Select group / batch</option>
-                    {selectedStaff.groupBatches.map((gb) => (
-                      <option key={gb.id} value={gb.id}>
-                        {gb.group != null ? `Group ${gb.group}` : 'Group n/a'}{gb.batch != null ? ` · Batch ${gb.batch}` : ''} ({gb.seatsRemaining}/{gb.maxSeats} seats)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Add button */}
-              {selectedGroupBatchId && (
-                <button
-                  onClick={handleAddSelection}
-                  className="w-full btn-primary mt-2"
-                >
-                  <Plus className="w-4 h-4 mr-2" /> Add to Timetable
-                </button>
-              )}
+            <div className="p-4 space-y-3">
+              {subjects.map((subject) => (
+                <SubjectCard
+                  key={subject.code}
+                  subject={subject}
+                  selections={selections}
+                  onSelect={handleSelectGroupBatch}
+                  onRemove={handleRemoveSelection}
+                  data={data}
+                />
+              ))}
             </div>
           </section>
+        </div>
 
-          {/* Current selections summary */}
+        {/* Right: Timetable preview + stats + current selections */}
+        <div className="lg:col-span-7 space-y-4">
+          {/* Timetable preview */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 px-4 py-3 flex items-center justify-between">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Live Timetable</h3>
+              <span className="text-[10px] font-semibold text-slate-400 uppercase">{allSelectedSessions.length} sessions</span>
+            </div>
+            <div className="p-3 w-full overflow-x-auto">
+              <div className="min-w-[900px]">
+                <TimetableGridPreview
+                  byDay={byDay}
+                  windows={windows}
+                  hideTeachers={filters.hideTeachers}
+                  hideRooms={filters.hideRooms}
+                  hideBatches={filters.hideBatches}
+                  compact={filters.compact}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Schedule Statistics */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-3">Schedule Statistics</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <StatChip label="Total Classes" value={stats.totalSessions} />
+              <StatChip label="Theory Hours" value={stats.totalHours.toFixed(1) + 'h'} />
+              <StatChip label="Lab Hours" value="0.0h" />
+              <StatChip label="Free Hours" value="54.0h" />
+            </div>
+          </div>
+
+          {/* Current selections */}
           <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 px-4 py-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Your Selections ({Object.keys(selections).length}/{required.length})</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                Your Selections ({Object.keys(selections).length}/{required.length})
+              </h3>
             </div>
             <div className="p-3 space-y-2">
               {required.length === 0 ? (
@@ -356,7 +318,7 @@ export function Configure() {
                           <span className="text-[9px] font-medium text-slate-900 dark:text-slate-100">{o.course_code}</span>
                           <span className="text-[9px] text-slate-500 dark:text-slate-400">{o.faculty_name}</span>
                           <button
-                            onClick={() => setSelection(b.id, null)}
+                            onClick={() => handleRemoveSelection(b.id)}
                             className="text-[9px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-1.5 py-0.5 rounded"
                           >
                             ✕
@@ -371,37 +333,6 @@ export function Configure() {
               )}
             </div>
           </section>
-        </div>
-
-        {/* Right: Timetable preview + stats */}
-        <div className="lg:col-span-5 space-y-5">
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 px-4 py-3 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Timetable</h3>
-              <span className="text-[10px] font-semibold text-slate-400 uppercase">Live</span>
-            </div>
-            <div className="p-3 w-full overflow-x-auto">
-              <div className="min-w-[850px]">
-                <TimetableGridPreview
-                  byDay={byDay}
-                  windows={windows}
-                  hideTeachers={filters.hideTeachers}
-                  hideRooms={filters.hideRooms}
-                  hideBatches={filters.hideBatches}
-                  compact={filters.compact}
-                />
-              </div>
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-3">Schedule Statistics</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <StatChip label="Total Classes" value={stats.totalSessions} />
-              <StatChip label="Theory Hours" value={stats.totalHours.toFixed(1) + 'h'} />
-              <StatChip label="Lab Hours" value="0.0h" />
-              <StatChip label="Free Hours" value="54.0h" />
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -487,6 +418,135 @@ function TimetableGridPreview({ byDay, windows, hideTeachers, hideRooms, hideBat
             ))}
           </>
         ))}
+      </div>
+    </div>
+  );
+}
+
+interface SubjectCardProps {
+  subject: SubjectOption;
+  selections: Record<string, string>;
+  onSelect: (offeringId: string) => void;
+  onRemove: (bucketId: string) => void;
+  data: any;
+}
+
+function SubjectCard({ subject, selections, onSelect, onRemove, data }: SubjectCardProps) {
+  // Find which bucket this subject belongs to
+  const bucketForSubject = useMemo(() => {
+    for (const bucket of data.buckets) {
+      const o = bucket.offerings.find((x: any) => x.course_code === subject.code);
+      if (o) return bucket;
+    }
+    return null;
+  }, [data, subject.code]);
+
+  const selectedOfferingId = useMemo(() => {
+    if (!bucketForSubject) return null;
+    return selections[bucketForSubject.id];
+  }, [selections, bucketForSubject]);
+
+  const selectedStaffId = useMemo(() => {
+    if (!selectedOfferingId) return null;
+    return subject.staff.find((s) => s.groupBatches.some((gb) => gb.id === selectedOfferingId))?.id;
+  }, [selectedOfferingId, subject.staff]);
+
+  return (
+    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+      <div className="p-3">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span
+                className="subject-badge"
+                style={{ color: subjectColor(subject.code) }}
+              >
+                {subject.code}
+              </span>
+              {subject.type === 'lab' && (
+                <span className="text-[9px] px-1.5 py-0.5 rounded border bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-700 text-[9px] font-medium">
+                  LAB
+                </span>
+              )}
+            </div>
+            <div className="text-xs font-medium text-slate-900 dark:text-slate-100">{subject.name}</div>
+          </div>
+          {selectedOfferingId ? (
+            <button
+              onClick={() => onRemove(bucketForSubject!.id)}
+              className="text-[9px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-1.5 py-0.5 rounded"
+            >
+              Remove
+            </button>
+          ) : null}
+        </div>
+
+        {/* Staff options as selectable items */}
+        <div className="space-y-1.5">
+          {subject.staff.map((staff) => (
+            <div key={staff.id} className="space-y-1">
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => {
+                    // Select the first available group/batch for this staff
+                    const gb = staff.groupBatches[0];
+                    if (gb) onSelect(gb.id);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-sm transition-all ${
+                    selectedStaffId === staff.id
+                      ? 'bg-academic-50 dark:bg-academic-900/30 border-academic-200 dark:border-academic-600'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-slate-900 dark:text-slate-100">{staff.name}</span>
+                    {staff.groupBatches.length > 1 && (
+                      <span className="text-[9px] text-slate-400">{staff.groupBatches.length} options</span>
+                    )}
+                  </div>
+                  <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400">
+                    {staff.groupBatches.reduce((sum, gb) => sum + gb.seatsRemaining, 0)}/{staff.groupBatches.reduce((sum, gb) => sum + gb.maxSeats, 0)} seats
+                  </div>
+                </button>
+                {selectedStaffId === staff.id && (
+                  <Plus className="w-4 h-4 text-academic-600 dark:text-academic-400" />
+                )}
+              </div>
+              {selectedStaffId === staff.id && (
+                <div className="space-y-1 pl-4">
+                  {staff.groupBatches.map((gb) => {
+                    const isSelected = selectedOfferingId === gb.id;
+                    const isFull = gb.seatsRemaining <= 0;
+                    return (
+                      <button
+                        key={gb.id}
+                        onClick={() => onSelect(gb.id)}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-sm transition-all ${
+                          isSelected
+                            ? 'bg-academic-100 dark:bg-academic-900/30 border-academic-200 dark:border-academic-600 text-academic-700 dark:text-academic-300'
+                            : isFull
+                              ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-700 text-red-600 dark:text-red-400 cursor-not-allowed'
+                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                        disabled={isFull}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-slate-900 dark:text-slate-100">
+                            {gb.group != null ? `Group ${gb.group}` : 'Group n/a'}
+                          </span>
+                          {gb.batch != null && <span className="text-[9px] text-slate-400">· Batch {gb.batch}</span>}
+                        </div>
+                        <div className="text-[9px] font-mono">
+                          {isFull ? 'Full' : `${gb.seatsRemaining}/${gb.maxSeats}`}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
