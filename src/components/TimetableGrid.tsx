@@ -24,39 +24,39 @@ export function TimetableGrid({ sessions, slots, compact = false, hideTeachers =
     });
   });
 
-  const cellHeight = compact ? 'min-h-[40px]' : 'min-h-[64px]';
+  const cellHeight = compact ? 'min-h-[40px]' : 'min-h-[56px]';
   const labelSize = compact ? 'text-[9px]' : 'text-[11px]';
   const courseSize = compact ? 'text-[10px]' : 'text-xs';
 
   return (
-    <div className={`rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden ${compact ? 'compact' : ''}`}>
+    <div className={`rounded-xl border border-[#25344B] bg-[#111B2D] overflow-hidden ${compact ? 'compact' : ''}`}>
       {/* Header row: Time + days (equal width, no scrolling) */}
-      <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-        <div className={`px-2 py-3 ${labelSize} font-semibold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700`}>
-          Time <span className="block text-[9px] text-slate-400">Period</span>
+      <div className="grid grid-cols-[1fr_repeat(7,minmax(0,1fr))] border-b border-[#25344B] bg-[#0D1728]/50">
+        <div className={`px-2 py-3 ${labelSize} font-semibold text-[#718096] border-r border-[#25344B]`}>
+          Time <span className="block text-[9px] text-[#9CA3AF]">Period</span>
         </div>
         {DAYS.map((day: string) => (
           <div
             key={day}
-            className={`px-2 py-3 ${labelSize} font-semibold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700 text-center`}
+            className={`px-2 py-3 ${labelSize} font-semibold text-[#718096] border-r border-[#25344B] text-center min-w-0`}
           >
-            {dayLabel(day)} <span className="block text-[9px] text-slate-400">{day.slice(0, 2)}</span>
+            {dayLabel(day)} <span className="block text-[9px] text-[#9CA3AF]">{day.slice(0, 2)}</span>
           </div>
         ))}
       </div>
 
       {/* Body: 1-hour rows x days (fills width, no horizontal scroll) */}
-      <div className="grid grid-cols-7">
+      <div className="grid grid-cols-[1fr_repeat(7,minmax(0,1fr))]">
         {windows.map((window) => (
           <>
             <div
               key={`${window.startMinutes}-label`}
-              className={`px-2 py-2.5 ${labelSize} font-medium text-slate-500 dark:text-slate-400 border-r border-b border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30`}
+              className={`px-2 py-2.5 ${labelSize} font-medium text-[#718096] border-r border-b border-[#25344B] bg-[#070B14] min-w-0`}
             >
               {window.label}
             </div>
             {DAYS.map((day: string) => (
-              <div key={`${day}-${window.startMinutes}`} className={`cell border-t border-r border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${cellHeight} relative`}>
+              <div key={`${day}-${window.startMinutes}`} className={`cell border-t border-r border-b border-[#25344B] bg-[#111B2D] ${cellHeight} relative min-w-0`}>
                 {byHour[day][window.startMinutes].map((s) => (
                   <div key={s.id} className="rounded-lg p-1.5 border border-current/20 relative group" style={{ borderLeftColor: subjectColor(s.course_code), borderLeftWidth: '3px' }}>
                     {/* Default: only subject code + start-end time */}
@@ -71,18 +71,18 @@ export function TimetableGrid({ sessions, slots, compact = false, hideTeachers =
                     </div>
                     <div className={`${courseSize} font-medium`}>{window.start} – {window.end}</div>
                     {/* Hover tooltip */}
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity z-10 bg-black/90 text-white rounded p-2 pointer-events-none flex flex-col">
-                      <div className="text-[10px] font-bold text-slate-200">{s.course_code}</div>
-                      <div className="text-xs text-slate-300">{s.course_name}</div>
-                      {!hideTeachers && <div className="text-xs text-slate-300">{s.faculty_name}</div>}
-                      <div className="text-[9px] text-academic-300">{window.start} – {window.end}</div>
-                      <div className="text-[9px] text-slate-400">{dayLabel(s.day_of_week)}</div>
-                      {!hideRooms && <div className="text-[9px] text-slate-400">{s.room_name ?? 'TBA'}</div>}
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity z-10 bg-[#070B14]/95 text-white rounded p-2 pointer-events-none flex flex-col">
+                      <div className="text-[10px] font-bold text-[#F8FAFC]">{s.course_code}</div>
+                      <div className="text-xs text-[#A1AEC2]">{s.course_name}</div>
+                      {!hideTeachers && <div className="text-xs text-[#A1AEC2]">{s.faculty_name}</div>}
+                      <div className="text-[9px] text-[#3B82F6]">{window.start} – {window.end}</div>
+                      <div className="text-[9px] text-[#718096]">{dayLabel(s.day_of_week)}</div>
+                      {!hideRooms && <div className="text-[9px] text-[#718096]">{s.room_name ?? 'TBA'}</div>}
                     </div>
                   </div>
                 ))}
                 {byHour[day][window.startMinutes].length === 0 && (
-                  <div className="text-[9px] text-slate-300 dark:text-slate-700">—</div>
+                  <div className="text-[9px] text-[#4B5563]">—</div>
                 )}
               </div>
             ))}

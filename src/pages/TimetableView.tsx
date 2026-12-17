@@ -28,8 +28,11 @@ export function TimetableView() {
   if (!result || result.sessions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">No timetable generated</h2>
-        <p className="text-slate-600 dark:text-slate-400 mb-4">Complete your selections on the Configure page first.</p>
+        <div className="rounded-full bg-[#F87171]/10 p-4 mb-4">
+          <span className="text-[#F87171] text-2xl">⚠</span>
+        </div>
+        <h2 className="text-xl font-semibold text-[#F8FAFC] mb-2">No timetable generated</h2>
+        <p className="text-[#718096] mb-4">Complete your selections on the Configure page first.</p>
         <Link to="/configure" className="btn-primary">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to configure
         </Link>
@@ -56,8 +59,8 @@ export function TimetableView() {
     <div className="space-y-5 no-print">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Generated timetable</h1>
-          <p className="text-slate-600 dark:text-slate-400">
+          <h1 className="text-2xl font-bold text-[#F8FAFC]">Generated timetable</h1>
+          <p className="text-[#718096]">
             Year {data.study_year} · Semester {data.study_semester} ·
             {sessions.length} scheduled sessions from menu.json
           </p>
@@ -78,10 +81,10 @@ export function TimetableView() {
       <ConflictPanel conflicts={conflicts} warnings={warnings} />
       <StatCards stats={stats} />
 
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm w-full">
-        <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
-          <h3 className="font-semibold text-slate-900 dark:text-slate-100">Weekly timetable</h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+      <div className="rounded-xl border border-[#25344B] bg-[#111B2D] overflow-hidden shadow-sm w-full">
+        <div className="border-b border-[#25344B] bg-[#0D1728]/50 p-3 flex items-center justify-between">
+          <h3 className="font-semibold text-[#F8FAFC]">Weekly timetable</h3>
+          <span className="text-xs text-[#718096]">
             Mon–Sat · {sessions.length} sessions
           </span>
         </div>
@@ -98,15 +101,15 @@ export function TimetableView() {
           stats={stats}
           info={info}
         />
-        <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-          <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-3">Daily summary</h3>
+        <div className="border border-[#25344B] rounded-xl p-4 bg-[#0D1728]">
+          <h3 className="font-semibold text-[#F8FAFC] mb-3">Daily summary</h3>
           <div className="space-y-2">
             {['MON', 'TUE', 'WED', 'THU', 'FRI'].map((d) => {
               const s = stats.dailySummary[d];
               return (
-                <div key={d} className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
+                <div key={d} className="flex items-center justify-between px-3 py-2 rounded-lg border border-[#25344B] bg-[#0D1728]/50">
                   <span className="text-sm font-medium">{s.label}</span>
-                  <span className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
+                  <span className="flex items-center gap-1 text-xs text-[#718096]">
                     {s.sessions} session{s.sessions !== 1 ? 's' : ''} · {s.hours} hrs
                   </span>
                 </div>
