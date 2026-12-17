@@ -478,6 +478,7 @@ interface SubjectCardProps {
 
 function SubjectCard({ subject, selections, onSelect, onRemove, data }: SubjectCardProps) {
   const [expandedStaff, setExpandedStaff] = useState<string | null>(null);
+  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
 
   // Find which bucket this subject belongs to
   const bucketForSubject = useMemo(() => {
@@ -492,11 +493,6 @@ function SubjectCard({ subject, selections, onSelect, onRemove, data }: SubjectC
     if (!bucketForSubject) return null;
     return selections[bucketForSubject.id];
   }, [selections, bucketForSubject]);
-
-  const selectedStaffId = useMemo(() => {
-    if (!selectedOfferingId) return null;
-    return subject.staff.find((s) => s.groupBatches.some((gb) => gb.id === selectedOfferingId))?.id;
-  }, [selectedOfferingId, subject.staff]);
 
   return (
     <div className="subject-card">
@@ -534,7 +530,9 @@ function SubjectCard({ subject, selections, onSelect, onRemove, data }: SubjectC
           <select
             value={selectedStaffId ?? ''}
             onChange={(e) => {
-              setExpandedStaff(e.target.value || null);
+              const staffId = e.target.value || null;
+              setSelectedStaffId(staffId);
+              setExpandedStaff(staffId);
             }}
             className="input-field mb-2"
           >
