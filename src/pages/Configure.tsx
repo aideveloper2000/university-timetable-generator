@@ -403,7 +403,7 @@ function TimetableGridPreview({ byDay, windows, hideTeachers, hideRooms, compact
   return (
     <div className={`rounded-xl border border-[#25344B] bg-[#111B2D] overflow-hidden ${compact ? 'compact' : ''}`}>
       {/* Header row: Time + days (equal width columns) */}
-      <div className="grid grid-cols-[1fr,_repeat(7,_minmax(0,_1fr))] border-b border-[#25344B] bg-[#0D1728]/50">
+      <div className="grid grid-cols-[1fr,_repeat(6,_minmax(0,_1fr))] border-b border-[#25344B] bg-[#0D1728]/50">
         <div className={`px-2 py-2.5 ${labelSize} font-semibold text-[#718096] border-r border-[#25344B] min-w-0`}>
           Time <span className="block text-[9px] text-[#9CA3AF]">Period</span>
         </div>
@@ -418,7 +418,7 @@ function TimetableGridPreview({ byDay, windows, hideTeachers, hideRooms, compact
       </div>
 
       {/* Body: rows per time slot */}
-      <div className="grid grid-cols-[1fr,_repeat(7,_minmax(0,_1fr))]">
+      <div className="grid grid-cols-[1fr,_repeat(6,_minmax(0,_1fr))]">
         {windows.map((window) => (
           <>
             <div key={`${window.startMinutes}-label`} className={`px-2 py-2 ${labelSize} font-medium text-[#718096] border-r border-b border-[#25344B] bg-[#070B14] min-w-0`}>
