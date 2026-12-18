@@ -25,8 +25,8 @@ export function TimetableGrid({ sessions, slots, compact = false, hideTeachers =
   });
 
   const cellHeight = compact ? 'min-h-[40px]' : 'min-h-[56px]';
-  const labelSize = compact ? 'text-[9px]' : 'text-[11px]';
-  const courseSize = compact ? 'text-[10px]' : 'text-xs';
+  const labelSize = compact ? 'text-[9px]' : 'sm:text-[11px] text-[9px]';
+  const courseSize = compact ? 'text-[10px]' : 'sm:text-xs text-[10px]';
 
   return (
     <div className={`rounded-xl border border-[#25344B] bg-[#111B2D] overflow-hidden ${compact ? 'compact' : ''}`}>
@@ -38,9 +38,10 @@ export function TimetableGrid({ sessions, slots, compact = false, hideTeachers =
         {DAYS.map((day: string) => (
           <div
             key={day}
-            className={`px-2 py-3 ${labelSize} font-semibold text-[#718096] border-r border-[#25344B] text-center min-w-0`}
+            className={`px-1 py-2 sm:px-2 sm:py-3 ${labelSize} font-semibold text-[#718096] border-r border-[#25344B] text-center min-w-0`}
           >
-            {dayLabel(day)} <span className="block text-[9px] text-[#9CA3AF]">{day.slice(0, 2)}</span>
+            <span className="block text-[9px] sm:text-[10px] font-semibold text-[#718096]">{day.slice(0, 2)}</span>
+            <span className="hidden sm:block text-[9px] text-[#9CA3AF]">{dayLabel(day)}</span>
           </div>
         ))}
       </div>

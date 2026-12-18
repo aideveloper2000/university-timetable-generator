@@ -270,10 +270,10 @@ export function Configure() {
 
       {/* Workspace: two panels side by side */}
       <div className="px-4 py-3 flex-1 overflow-hidden">
-        <div className="grid grid-cols-[minmax(320px,_0.35fr)_minmax(0,_0.65fr)] gap-4 w-full min-w-0">
+        <div className="flex flex-col gap-4 w-full min-w-0 sm:grid sm:grid-cols-[minmax(320px,_0.35fr)_minmax(0,_0.65fr)] sm:gap-4">
           {/* Left: Subject Selection */}
-          <div className="min-w-0 flex flex-col gap-4 overflow-hidden">
-            <div className="section-card flex flex-col shrink-0 min-h-[400px]">
+          <div className="min-w-0 flex flex-col gap-4 overflow-hidden sm:flex-1">
+            <div className="section-card flex flex-col shrink-0 sm:min-h-[400px]">
               <div className="section-header">
                 <h2 className="text-xs font-semibold text-[#F8FAFC] uppercase tracking-wider">
                   All Subjects ({subjects.length})
@@ -295,8 +295,8 @@ export function Configure() {
           </div>
 
           {/* Right: Timetable Preview */}
-          <div className="min-w-0 flex flex-col gap-4 overflow-hidden">
-            <div className="section-card flex flex-col shrink-0 min-h-[400px]">
+          <div className="min-w-0 flex flex-col gap-4 overflow-hidden flex-1">
+            <div className="section-card flex flex-col flex-1 min-h-[0] sm:shrink-0 sm:min-h-[400px]">
               <div className="section-header flex items-center justify-between">
                 <h2 className="text-xs font-semibold text-[#F8FAFC] uppercase tracking-wider">Live Timetable</h2>
                 <span className="text-[10px] font-semibold text-[#3B82F6] flex items-center gap-1">
@@ -314,7 +314,7 @@ export function Configure() {
               </div>
             </div>
 
-            <div className="section-card p-3 shrink-0 min-h-[150px]">
+            <div className="section-card p-3 shrink-0 sm:min-h-[150px]">
               <h2 className="text-xs font-semibold text-[#F8FAFC] uppercase tracking-wider mb-3">Schedule Statistics</h2>
               <div className="grid grid-cols-2 gap-2">
                 <StatChip label="Total Classes" value={stats.totalSessions} />
@@ -324,7 +324,7 @@ export function Configure() {
               </div>
             </div>
 
-            <div className="section-card flex-1 min-h-[200px] overflow-y-auto">
+            <div className="section-card flex-1 sm:min-h-[200px] overflow-y-auto">
               <div className="section-header">
                 <h2 className="text-xs font-semibold text-[#F8FAFC] uppercase tracking-wider">
                   Your Selections ({Object.keys(selections).length}/{required.length})
@@ -397,8 +397,8 @@ function TimetableGridPreview({ byDay, windows, hideTeachers, hideRooms, compact
     (byDay[day] ?? []).filter((s) => s.startMinutes < endMinutes && s.endMinutes > startMinutes);
 
   const cellHeight = compact ? 'min-h-[36px]' : 'min-h-[48px]';
-  const labelSize = compact ? 'text-[9px]' : 'text-[11px]';
-  const courseSize = compact ? 'text-[10px]' : 'text-xs';
+  const labelSize = compact ? 'text-[9px]' : 'sm:text-[11px] text-[9px]';
+  const courseSize = compact ? 'text-[10px]' : 'sm:text-xs text-[10px]';
 
   return (
     <div className={`rounded-xl border border-[#25344B] bg-[#111B2D] overflow-hidden ${compact ? 'compact' : ''}`}>
@@ -410,9 +410,10 @@ function TimetableGridPreview({ byDay, windows, hideTeachers, hideRooms, compact
         {DAYS.map((d: string) => (
           <div
             key={d}
-            className={`px-2 py-2.5 ${labelSize} font-semibold text-[#718096] border-r border-[#25344B] text-center min-w-0`}
+            className={`px-1 py-2 sm:px-2 sm:py-2.5 ${labelSize} font-semibold text-[#718096] border-r border-[#25344B] text-center min-w-0`}
           >
-            {dayLabel(d)} <span className="block text-[9px] text-[#9CA3AF]">{d.slice(0, 2)}</span>
+            <span className="block text-[9px] sm:text-[10px] font-semibold text-[#718096]">{d.slice(0, 2)}</span>
+            <span className="hidden sm:block text-[9px] text-[#9CA3AF]">{dayLabel(d)}</span>
           </div>
         ))}
       </div>
@@ -421,7 +422,7 @@ function TimetableGridPreview({ byDay, windows, hideTeachers, hideRooms, compact
       <div className="grid grid-cols-[1fr,_repeat(6,_minmax(0,_1fr))]">
         {windows.map((window) => (
           <>
-            <div key={`${window.startMinutes}-label`} className={`px-2 py-2 ${labelSize} font-medium text-[#718096] border-r border-b border-[#25344B] bg-[#070B14] min-w-0`}>
+            <div key={`${window.startMinutes}-label`} className={`px-1 py-2 sm:px-2 ${labelSize} font-medium text-[#718096] border-r border-b border-[#25344B] bg-[#070B14] min-w-0`}>
               {window.label}
             </div>
             {DAYS.map((day: string) => (
